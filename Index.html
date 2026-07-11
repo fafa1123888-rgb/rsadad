@@ -1,709 +1,851 @@
 <!DOCTYPE html>
 <html lang="th">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>RISZY XZIAM - ADMIN ULTIMATE PANEL</title>
+<head>    
+    <meta charset="UTF-8">    
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">    
+    <title>RISZY XZIAM - CRIMSON CONTROL PANEL v5.80</title>        
+    <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@300;400;500;600;700&display=swap" rel="stylesheet">    
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">        
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>    
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>        
     
-    <link href="https://fonts.googleapis.com/css2=family=Mitr:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    
-    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
-    
-    <style>
-        /* --- ธีมสีสไตล์ Cyberpunk Gaming 2026 --- */
-        :root {
-            --primary-red: #ff003c;
-            --neon-blue: #00e5ff;
-            --dark-bg: #050203;
-            --panel-bg: #0f0708;
-            --sidebar-bg: #0a0405;
-            --border-color: rgba(255, 0, 60, 0.2);
-            --text-gray: #a6a6a6;
-            --success-green: #00ff66;
-        }
-
-        * {
-            box-sizing: border-box;
-            margin: 0; padding: 0;
-            font-family: 'Mitr', sans-serif;
-        }
-
-        body {
-            background-color: var(--dark-bg);
-            color: #ffffff;
-            min-height: 100vh;
-            overflow-x: hidden;
-        }
-
-        ::-webkit-scrollbar { width: 6px; height: 6px; }
-        ::-webkit-scrollbar-track { background: var(--dark-bg); }
-        ::-webkit-scrollbar-thumb { background: var(--primary-red); border-radius: 10px; }
-
-        /* --- หน้าจอล็อกอินก่อนเข้าหลังบ้าน --- */
-        .login-overlay {
-            position: fixed;
-            top: 0; left: 0; width: 100%; height: 100%;
-            background: radial-gradient(circle at center, #260309 0%, var(--dark-bg) 100%);
-            display: flex; justify-content: center; align-items: center;
-            z-index: 9999;
-            padding: 20px;
-        }
-        .login-box {
-            background: var(--panel-bg); border: 2px solid var(--primary-red);
-            border-radius: 24px; padding: 40px 25px; width: 100%; max-width: 400px;
-            text-align: center; box-shadow: 0 0 35px rgba(255, 0, 60, 0.3);
-        }
-
-        /* --- โครงสร้าง Layout เมนูแบบ Responsive UI --- */
-        .admin-container { 
-            display: flex; 
-            min-height: 100vh; 
-            flex-direction: row;
-        }
-
-        /* Sidebar เมนูรองรับทั้ง Desktop และ Mobile */
-        .sidebar {
-            width: 280px; background-color: var(--sidebar-bg);
-            border-right: 1px solid rgba(255, 0, 60, 0.15);
-            display: flex; flex-direction: column; padding: 25px 15px;
-            transition: all 0.3s ease;
-            flex-shrink: 0;
-        }
-        .sidebar-header { text-align: center; padding-bottom: 25px; border-bottom: 1px solid rgba(255, 255, 255, 0.05); margin-bottom: 25px; }
-        .sidebar-header h3 { color: var(--primary-red); text-shadow: 0 0 10px rgba(255, 0, 60, 0.4); font-size: 1.5rem; }
+    <style>        
+        /* --- 🔴 คอนเซปต์โทนสีแดง Crimson Cyberpunk สุดเร้าใจ --- */        
+        :root {            
+            --primary-red: #ff0044;            
+            --neon-red: #ff3366;            
+            --dark-bg: #0a0103;            
+            --panel-bg: rgba(22, 3, 7, 0.8);            
+            --sidebar-bg: #120205;            
+            --border-glow: rgba(255, 0, 68, 0.3);            
+            --text-gray: #b5a2a5;            
+            --success-green: #00ff88;        
+            --warning-orange: #ffaa00;
+        }        
         
-        .menu-btn {
-            background: transparent; border: none; color: var(--text-gray);
-            padding: 14px 18px; font-size: 0.95rem; text-align: left;
-            border-radius: 12px; cursor: pointer; display: flex; align-items: center; gap: 12px;
-            transition: 0.3s; margin-bottom: 6px; width: 100%;
-        }
-        .menu-btn i { font-size: 1.1rem; width: 25px; }
-        .menu-btn:hover, .menu-btn.active {
-            background: linear-gradient(90deg, rgba(255, 0, 60, 0.15) 0%, transparent 100%);
-            color: #fff; border-left: 4px solid var(--primary-red); padding-left: 22px;
-        }
-
-        /* ส่วนเนื้อหาหลักฝั่งขวามือ */
-        .main-content { flex: 1; padding: 40px; overflow-y: auto; width: 100%; }
-        .content-section { display: none; }
-        .content-section.active-section { display: block; animation: sectionFade 0.4s ease-in-out; }
-        @keyframes sectionFade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
-
-        .section-title { font-size: 1.6rem; font-weight: 600; margin-bottom: 25px; border-bottom: 2px solid rgba(255, 0, 60, 0.15); padding-bottom: 12px; display: flex; align-items: center; gap: 12px; }
-
-        /* การ์ดสถิติ (Stat Cards) */
-        .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; margin-bottom: 30px; }
-        .stat-card { background: var(--panel-bg); border: 1px solid rgba(255,255,255,0.04); padding: 22px; border-radius: 18px; display: flex; align-items: center; justify-content: space-between; }
-        .stat-info h4 { font-size: 0.85rem; color: var(--text-gray); text-transform: uppercase; letter-spacing: 0.5px; }
-        .stat-info p { font-size: 1.9rem; font-weight: 700; color: #fff; margin-top: 4px; }
-        .stat-icon { width: 52px; height: 52px; border-radius: 14px; background: rgba(255, 0, 60, 0.08); display: flex; justify-content: center; align-items: center; color: var(--primary-red); font-size: 1.3rem; }
-
-        /* ระบบค้นหาขั้นสูง */
-        .search-filter-wrapper {
-            background: var(--panel-bg); border: 1px solid rgba(255,255,255,0.04);
-            padding: 20px; border-radius: 18px; margin-bottom: 25px;
-            display: flex; flex-direction: column; gap: 15px;
-        }
-        .search-box-container { position: relative; width: 100%; }
-        .search-box-container i { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: var(--text-gray); }
-        .search-input { width: 100%; padding: 14px 15px 14px 45px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.08); background: #000; color: #fff; font-size: 0.95rem; outline: none; transition: 0.3s; }
-        .search-input:focus { border-color: var(--primary-red); box-shadow: 0 0 15px rgba(255,0,60,0.25); }
-
-        .filter-tabs { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 5px; }
-        .filter-tabs::-webkit-scrollbar { height: 4px; }
-        .filter-tab-btn { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.05); color: var(--text-gray); padding: 8px 16px; border-radius: 8px; cursor: pointer; font-size: 0.85rem; transition: 0.2s; white-space: nowrap; }
-        .filter-tab-btn:hover, .filter-tab-btn.active { background: rgba(255,0,60,0.1); border-color: var(--primary-red); color: #fff; }
-
-        /* ฟอร์มทั่วไป */
-        .form-box { background: var(--panel-bg); border: 1px solid var(--border-color); padding: 25px; border-radius: 18px; margin-bottom: 30px; }
-        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 15px; }
-        .input-group { display: flex; flex-direction: column; gap: 8px; }
-        .input-group label { font-size: 0.85rem; color: var(--text-gray); }
-        .form-input { padding: 12px 15px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.08); background: rgba(0,0,0,0.4); color: #fff; font-size: 0.95rem; outline: none; }
-        .form-input:focus { border-color: var(--primary-red); }
-
-        /* ปุ่มดำเนินการ */
-        .btn { padding: 12px 20px; border-radius: 10px; border: none; font-size: 0.92rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: 0.3s; justify-content: center; }
-        .btn-red { background: var(--primary-red); color: white; }
-        .btn-red:hover { background: #ff2154; box-shadow: 0 0 15px rgba(255,0,60,0.3); }
-        .btn-sm { padding: 8px 12px; font-size: 0.8rem; border-radius: 8px; }
-        .btn-blue { background: var(--neon-blue); color: #000; }
-        .btn-blue:hover { box-shadow: 0 0 12px var(--neon-blue); }
-        .btn-orange { background: #ff9100; color: #fff; }
-        .btn-orange:hover { box-shadow: 0 0 12px #ff9100; }
-        .btn-grey { background: #331417; color: #ffb3b7; }
-        .btn-grey:hover { background: #4a191e; }
-        .btn-copy { background: #222; color: var(--neon-blue); border: 1px solid rgba(0,229,255,0.3); padding: 5px 8px; border-radius: 6px; font-size: 0.75rem; }
-        .btn-copy:hover { background: var(--neon-blue); color: #000; }
-
-        /* ตารางแสดงผลขั้นสูงแบบลื่นไหลบนมือถือ */
-        .table-wrapper { background: var(--panel-bg); border-radius: 18px; border: 1px solid rgba(255,255,255,0.04); overflow-x: auto; -webkit-overflow-scrolling: touch; }
-        table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem; min-width: 750px; }
-        th { background-color: rgba(255, 0, 60, 0.06); padding: 16px 18px; color: var(--primary-red); font-weight: 600; border-bottom: 1px solid rgba(255,0,60,0.15); }
-        td { padding: 14px 18px; border-bottom: 1px solid rgba(255,255,255,0.02); color: #e0e0e0; vertical-align: middle; }
-        tr:hover td { background-color: rgba(255,255,255,0.01); }
-
-        .badge { padding: 4px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 600; display: inline-block; }
-        .badge-unused { background: rgba(0, 255, 102, 0.12); color: var(--success-green); border: 1px solid var(--success-green); }
-        .badge-used { background: rgba(255, 145, 0, 0.12); color: #ff9100; border: 1px solid #ff9100; }
+        * {            
+            box-sizing: border-box;            
+            margin: 0; padding: 0;            
+            font-family: 'Mitr', sans-serif;        
+        }        
         
-        .action-container { display: flex; gap: 6px; flex-wrap: wrap; }
-        .key-display-flex { display: flex; align-items: center; gap: 8px; }
+        body {            
+            background-color: var(--dark-bg);            
+            background-image: radial-gradient(circle at 15% 15%, rgba(255, 0, 68, 0.12) 0%, transparent 45%),
+                              radial-gradient(circle at 85% 85%, rgba(255, 51, 102, 0.08) 0%, transparent 45%);
+            color: #ffffff;            
+            min-height: 100vh;            
+            overflow-x: hidden;        
+        }        
+        
+        ::-webkit-scrollbar { width: 6px; height: 6px; }        
+        ::-webkit-scrollbar-track { background: var(--dark-bg); }        
+        ::-webkit-scrollbar-thumb { background: var(--primary-red); border-radius: 10px; box-shadow: 0 0 10px var(--primary-red); }        
+        
+        /* --- หน้าจอล็อกอินแอดมินโทนแดงดุดัน --- */        
+        .login-overlay {            
+            position: fixed;            
+            top: 0; left: 0; width: 100%; height: 100%;            
+            background: rgba(6, 0, 2, 0.96);
+            backdrop-filter: blur(20px);
+            display: flex; justify-content: center; align-items: center;            
+            z-index: 9999;            
+            padding: 20px;        
+        }        
+        .login-box {            
+            background: var(--sidebar-bg); 
+            border: 2px solid var(--primary-red);            
+            border-radius: 24px; padding: 45px 30px; width: 100%; max-width: 420px;            
+            text-align: center; 
+            box-shadow: 0 0 40px rgba(255, 0, 68, 0.4), inset 0 0 20px rgba(255, 0, 68, 0.15);
+        }
+        .login-box h2 {
+            font-size: 1.8rem; letter-spacing: 1px; color: #fff; text-shadow: 0 0 15px var(--primary-red); margin-bottom: 5px;
+        }
+        
+        /* --- โครงสร้างหลัก Layout บน Desktop --- */        
+        .admin-container { display: flex; min-height: 100vh; }        
+        
+        .sidebar {            
+            width: 300px; background-color: var(--sidebar-bg);            
+            border-right: 1px solid rgba(255, 0, 68, 0.15);            
+            display: flex; flex-direction: column; padding: 30px 20px;            
+            flex-shrink: 0;        
+        }        
+        .sidebar-header { text-align: center; padding-bottom: 30px; border-bottom: 1px solid rgba(255, 0, 68, 0.15); margin-bottom: 30px; }        
+        .sidebar-header h3 { color: #fff; text-shadow: 0 0 12px var(--primary-red); font-size: 1.6rem; font-weight: 700; }                
+        .sidebar-header span { color: var(--neon-red); font-size: 0.8rem; tracking-letter: 2px; font-weight: bold; }
 
-        /* --- กล่องปรับสไตล์รองรับสมาร์ตโฟน (Mobile Optimization Queries) --- */
-        @media (max-width: 768px) {
-            .admin-container { flex-direction: column; }
-            .sidebar { width: 100%; border-right: none; border-bottom: 1px solid rgba(255, 0, 60, 0.15); padding: 15px; }
-            .sidebar-header { padding-bottom: 12px; margin-bottom: 12px; }
-            .sidebar-header span { font-size: 0.75rem; }
-            .main-content { padding: 20px 15px; }
-            .section-title { font-size: 1.3rem; }
+        .menu-btn {            
+            background: transparent; border: none; color: var(--text-gray);            
+            padding: 16px 20px; font-size: 1rem; text-align: left;            
+            border-radius: 14px; cursor: pointer; display: flex; align-items: center; gap: 15px;            
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); margin-bottom: 10px; width: 100%;        
+        }        
+        .menu-btn i { font-size: 1.2rem; width: 25px; transition: 0.3s; }        
+        .menu-btn:hover { color: #fff; background: rgba(255, 0, 68, 0.05); padding-left: 25px; }
+        .menu-btn.active {            
+            background: linear-gradient(90deg, rgba(255, 0, 68, 0.25) 0%, rgba(22, 3, 7, 0.1) 100%);            
+            color: #fff; border-left: 5px solid var(--primary-red); padding-left: 25px;
+            box-shadow: 0 5px 15px rgba(255, 0, 68, 0.15);
+        }
+        .menu-btn.active i { color: var(--neon-red); text-shadow: 0 0 8px var(--neon-red); }
+        
+        /* เนื้อหาหลักขวา */        
+        .main-content { flex: 1; padding: 45px; overflow-y: auto; }        
+        .content-section { display: none; }        
+        .content-section.active-section { display: block; animation: smoothFadeUp 0.4s ease-out; }        
+        @keyframes smoothFadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }        
+        
+        .section-title { font-size: 1.8rem; font-weight: 700; margin-bottom: 30px; border-bottom: 1px solid rgba(255, 0, 68, 0.15); padding-bottom: 15px; display: flex; align-items: center; gap: 15px; color: #fff; }        
+        .section-title i { color: var(--neon-red); text-shadow: 0 0 10px var(--neon-red); }
+
+        /* การ์ดสถิติตารางเรืองแสงแดง */        
+        .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 25px; margin-bottom: 35px; }        
+        .stat-card { 
+            background: var(--panel-bg); backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 0, 68, 0.15); padding: 25px; border-radius: 20px; 
+            display: flex; align-items: center; justify-content: space-between;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }        
+        .stat-card:hover { transform: translateY(-4px); box-shadow: 0 10px 25px rgba(255, 0, 68, 0.15); border-color: rgba(255, 0, 68, 0.3); }
+        .stat-info h4 { font-size: 0.9rem; color: var(--text-gray); text-transform: uppercase; letter-spacing: 0.5px; }        
+        .stat-info p { font-size: 2.2rem; font-weight: 700; color: #fff; margin-top: 5px; text-shadow: 0 0 10px rgba(255, 0, 68, 0.2); }        
+        .stat-icon { width: 55px; height: 55px; border-radius: 16px; background: rgba(255, 0, 68, 0.05); display: flex; justify-content: center; align-items: center; color: var(--neon-red); font-size: 1.4rem; border: 1px solid rgba(255, 0, 68, 0.2); }
+        
+        /* กล่องฟอร์มแก้วโทนแดง */        
+        .form-box { background: var(--panel-bg); backdrop-filter: blur(10px); border: 1px solid rgba(255, 0, 68, 0.12); padding: 30px; border-radius: 22px; margin-bottom: 35px; box-shadow: 0 15px 35px rgba(0,0,0,0.3); }        
+        .form-box h3 { font-size: 1.1rem; color: #fff; margin-bottom: 20px; display: flex; align-items: center; gap: 10px; }
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; margin-bottom: 20px; }        
+        .input-group { display: flex; flex-direction: column; gap: 10px; }        
+        .input-group label { font-size: 0.9rem; color: var(--text-gray); font-weight: 500; }        
+        .form-input { padding: 14px 18px; border-radius: 12px; border: 1px solid rgba(255, 0, 68, 0.2); background: rgba(10, 1, 3, 0.7); color: #fff; font-size: 1rem; outline: none; transition: 0.3s; }        
+        .form-input:focus { border-color: var(--neon-red); box-shadow: 0 0 15px rgba(255, 0, 68, 0.3); background: rgba(10, 1, 3, 0.9); }
+        
+        /* ปุ่มคำสั่งสไตล์เด่นชัด */        
+        .btn { padding: 14px 24px; border-radius: 12px; border: none; font-size: 1rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 10px; transition: all 0.3s; justify-content: center; }        
+        .btn-red { background: linear-gradient(135deg, var(--primary-red) 0%, #a3002b 100%); color: white; box-shadow: 0 5px 15px rgba(255, 0, 68, 0.35); }        
+        .btn-red:hover { background: #ff1a5c; transform: translateY(-2px); box-shadow: 0 8px 25px rgba(255, 0, 68, 0.5); }        
+        .btn-blue { background: #ffffff; color: #000; font-weight: 700; }        
+        .btn-blue:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(255, 255, 255, 0.3); }        
+        .btn-orange { background: linear-gradient(135deg, var(--warning-orange) 0%, #ab7300 100%); color: #fff; }        
+        .btn-orange:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(255, 170, 0, 0.4); }        
+        .btn-grey { background: rgba(255, 255, 255, 0.05); color: #fff; border: 1px solid rgba(255, 255, 255, 0.1); }        
+        .btn-grey:hover { background: rgba(255, 0, 68, 0.15); border-color: var(--primary-red); color: #ff94a4; }        
+        .btn-sm { padding: 10px 16px; font-size: 0.85rem; border-radius: 10px; }        
+        .btn-copy { background: rgba(255, 0, 68, 0.1); color: var(--neon-red); border: 1px solid rgba(255,0,68,0.25); padding: 6px 12px; border-radius: 8px; font-size: 0.8rem; cursor: pointer; transition: 0.2s; font-weight: bold; }        
+        .btn-copy:hover { background: var(--primary-red); color: #fff; box-shadow: 0 0 10px var(--primary-red); }
+        
+        /* แผงค้นหาและตัวกรอง */        
+        .search-filter-wrapper { background: var(--panel-bg); backdrop-filter: blur(10px); border: 1px solid rgba(255, 0, 68, 0.15); padding: 25px; border-radius: 22px; margin-bottom: 30px; display: flex; flex-direction: column; gap: 20px; }        
+        .search-box-container { position: relative; width: 100%; }        
+        .search-box-container i { position: absolute; left: 18px; top: 50%; transform: translateY(-50%); color: var(--text-gray); font-size: 1.1rem; }        
+        .search-input { width: 100%; padding: 16px 20px 16px 50px; border-radius: 14px; border: 1px solid rgba(255, 0, 68, 0.2); background: rgba(10, 1, 3, 0.8); color: #fff; font-size: 1rem; outline: none; transition: 0.3s; }        
+        .search-input:focus { border-color: var(--primary-red); box-shadow: 0 0 15px rgba(255, 0, 68, 0.3); }        
+        
+        .filter-tabs { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 5px; }        
+        .filter-tab-btn { background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.08); color: var(--text-gray); padding: 10px 20px; border-radius: 10px; cursor: pointer; font-size: 0.9rem; transition: 0.2s; white-space: nowrap; font-weight: 500; }        
+        .filter-tab-btn:hover, .filter-tab-btn.active { background: rgba(255, 0, 68, 0.15); border-color: var(--primary-red); color: #fff; box-shadow: 0 0 10px rgba(255, 0, 68, 0.25); }
+        
+        /* 👁️ ปรับโฉมระบบตารางให้อ่านค่าข้อมูลคีย์ง่ายเป็นพิเศษ (High Readability Table) */        
+        .table-wrapper { background: var(--panel-bg); border-radius: 22px; border: 1px solid rgba(255, 0, 68, 0.15); overflow: hidden; }        
+        table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.95rem; }        
+        th { background-color: rgba(255, 0, 68, 0.12); padding: 20px 22px; color: #ffebef; font-weight: 600; border-bottom: 2px solid var(--primary-red); letter-spacing: 0.5px; }        
+        td { padding: 18px 22px; border-bottom: 1px solid rgba(255, 0, 68, 0.1); color: #f5f0f1; vertical-align: middle; }        
+        tr:nth-child(even) td { background-color: rgba(255, 0, 68, 0.02); } /* แยกสลับแถวให้อ่านง่าย */
+        tr:hover td { background-color: rgba(255, 0, 68, 0.06); }        
+        
+        /* บาร์โค้ดสัญลักษณ์สีสถานะชัดเจน */
+        .badge { padding: 6px 14px; border-radius: 8px; font-size: 0.8rem; font-weight: 700; display: inline-block; text-align: center; letter-spacing: 0.5px; }        
+        .badge-unused { background: rgba(0, 255, 136, 0.12); color: var(--success-green); border: 1px solid rgba(0, 255, 136, 0.35); }        
+        .badge-used { background: rgba(255, 170, 0, 0.12); color: var(--warning-orange); border: 1px solid rgba(255, 170, 0, 0.35); }        
+        .badge-expired { background: rgba(255, 0, 68, 0.15); color: #ff4d79; border: 1px solid rgba(255, 0, 68, 0.4); text-shadow: 0 0 5px rgba(255,0,0,0.3); }        
+        
+        .action-container { display: flex; gap: 8px; flex-wrap: wrap; }        
+        .key-display-flex { display: flex; align-items: center; gap: 12px; }
+        .key-text-highlight { font-family: 'Courier New', monospace; font-weight: 700; color: #fff; font-size: 1.1rem; letter-spacing: 0.5px; background: rgba(0,0,0,0.2); padding: 4px 8px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.05); }
+        
+        /* หน้าฟังก์ชันตัวช่วยคลาวด์ */
+        .features-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; margin-top: 20px; }
+        .feature-item-card { 
+            background: linear-gradient(145deg, rgba(31, 5, 11, 0.9) 0%, rgba(18, 2, 5, 0.9) 100%);
+            border: 1px solid rgba(255, 0, 68, 0.15); padding: 22px; border-radius: 18px;
+            display: flex; flex-direction: column; justify-content: space-between; gap: 15px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3); transition: 0.3s;
+        }
+        .feature-item-card:hover { border-color: var(--neon-red); box-shadow: 0 10px 25px rgba(255, 0, 68, 0.25); transform: scale(1.02); }
+        .feature-info-zone { display: flex; align-items: center; gap: 12px; }
+        .feature-avatar { width: 45px; height: 45px; border-radius: 12px; background: rgba(255, 0, 68, 0.15); border: 1px solid rgba(255, 0, 68, 0.3); display: flex; justify-content: center; align-items: center; color: var(--neon-red); font-size: 1.2rem; }
+        .feature-title-text { font-size: 1rem; font-weight: 600; color: #fff; }
+
+        /* 📱 Mobile Optimized List View (การ์ดดูคีย์เวอร์ชันมือถือที่อ่านง่ายเป็นระเบียบสุดๆ) */
+        .mobile-card-list { display: none; flex-direction: column; gap: 15px; }
+        .mobile-data-card { 
+            background: linear-gradient(135deg, rgba(22, 3, 7, 0.95) 0%, rgba(13, 1, 4, 0.95) 100%); 
+            border: 1px solid rgba(255, 0, 68, 0.2); padding: 20px; border-radius: 18px; display: flex; flex-direction: column; gap: 14px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.4);
+        }
+        .mobile-card-row { display: flex; justify-content: space-between; align-items: center; font-size: 0.95rem; border-bottom: 1px solid rgba(255,255,255,0.04); padding-bottom: 10px; }
+        .mobile-card-row:last-child { border-bottom: none; padding-bottom: 0; }
+        .mobile-card-label { color: var(--text-gray); font-size: 0.85rem; display: flex; align-items: center; gap: 6px; }
+
+        /* แถบเมนูลอยล่างสำหรับโมบายมือถือ */
+        .mobile-nav-bar { display: none; position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); width: 92%; max-width: 450px; background: rgba(18, 2, 5, 0.9); backdrop-filter: blur(25px); border: 1px solid rgba(255, 0, 68, 0.25); border-radius: 24px; padding: 12px 15px; justify-content: space-between; align-items: center; z-index: 999; box-shadow: 0 15px 35px rgba(0, 0, 0, 0.6); }
+        .mobile-nav-btn { background: transparent; border: none; color: var(--text-gray); display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 0.75rem; cursor: pointer; flex: 1; transition: 0.2s; }
+        .mobile-nav-btn i { font-size: 1.2rem; }
+        .mobile-nav-btn.active { color: var(--neon-red); text-shadow: 0 0 10px var(--neon-red); font-weight: bold; }
+
+        /* --- 📱 CSS ปรับปรุงเพื่อความเนี๊ยบบนจอมือถือสลับอัตโนมัติ --- */        
+        @media (max-width: 992px) {
+            .admin-container { flex-direction: column; padding-bottom: 110px; }            
+            .sidebar { display: none; } 
+            .mobile-nav-bar { display: flex; } 
+            .main-content { padding: 25px 16px; }            
+            .section-title { font-size: 1.4rem; margin-bottom: 20px; }            
+            .stat-grid { grid-template-columns: repeat(2, 1fr); gap: 15px; margin-bottom: 25px; }            
+            .stat-card { padding: 18px; border-radius: 16px; border-color: rgba(255, 0, 68, 0.2); }
+            .stat-info p { font-size: 1.6rem; }
+            .form-box { padding: 20px; border-radius: 18px; }            
+            .btn { width: 100%; }            
+            .action-container { width: 100%; display: flex; flex-direction: row; gap: 8px; }            
+            .action-container .btn { padding: 12px; font-size: 0.85rem; flex: 1; }
+            
+            /* สลับตารางเป็นรูปแบบการ์ดที่อ่านง่ายมากบนมือถือ */
+            .table-wrapper { display: none; }
+            .mobile-card-list { display: flex; }
+        }
+
+        @media (max-width: 480px) {
             .stat-grid { grid-template-columns: 1fr; gap: 12px; }
-            .form-box { padding: 15px; }
-            .btn { width: 100%; }
-            .action-container { width: 100%; }
-            .action-container .btn { flex: 1; min-width: 75px; padding: 8px 6px; font-size: 0.75rem; }
+            .action-container { flex-wrap: wrap; }
+            .action-container .btn { flex: unset; width: 100%; }
+            .mobile-key-actions { display: flex; width: 100%; gap: 8px; }
         }
     </style>
 </head>
 <body>
-
-    <div class="login-overlay" id="adminLoginOverlay">
-        <div class="login-box">
-            <h2>RISZY ULTIMATE CONTROL</h2>
-            <p style="color: var(--text-gray); font-size: 0.85rem; margin-bottom: 25px;">กรุณากรอกรหัสแอดมินเพื่อเปิดเซสชันความปลอดภัย</p>
-            <input type="password" id="adminPasswordInput" class="form-input" placeholder="กรอกรหัสผ่านหลังบ้าน" style="width:100%; text-align:center; margin-bottom:20px; font-size:1.1rem; letter-spacing:2px;">
-            <button class="btn btn-red" onclick="verifyAdminIdentity()" style="width:100%;">ปลดล็อกแผงควบคุมระบบ</button>
-        </div>
+    
+    <div class="login-overlay" id="adminLoginOverlay">        
+        <div class="login-box">            
+            <h2>CRIMSON SERVER CONTROL</h2>            
+            <p style="color: var(--text-gray); font-size: 0.85rem; margin-bottom: 25px; margin-top: 5px;">กรุณากรอกรหัสผ่านความปลอดภัยแอดมินหลังบ้าน</p>            
+            <input type="password" id="adminPasswordInput" class="form-input" placeholder="••••••••" style="width:100%; text-align:center; margin-bottom:20px; font-size:1.3rem; letter-spacing:6px; border-color: var(--primary-red);">            
+            <button class="btn btn-red" onclick="verifyAdminIdentity()" style="width:100%;"><i class="fa-solid fa-unlock-keyhole"></i> ปลดล็อกแผงควบคุม</button>        
+        </div>    
+    </div>    
+    
+    <div class="mobile-nav-bar">
+        <button class="mobile-nav-btn active" id="m-nav-dashboard" onclick="switchAdminTab('dashboard', this, true)">
+            <i class="fa-solid fa-chart-line"></i>หน้าแรก
+        </button>
+        <button class="mobile-nav-btn" id="m-nav-keyManage" onclick="switchAdminTab('keyManage', this, true)">
+            <i class="fa-solid fa-id-card"></i>จัดการคีย์
+        </button>
+        <button class="mobile-nav-btn" id="m-nav-featureManage" onclick="switchAdminTab('featureManage', this, true)">
+            <i class="fa-solid fa-bolt"></i>ตัวช่วยเล่น
+        </button>
+        <button class="mobile-nav-btn" id="m-nav-generalSettings" onclick="switchAdminTab('generalSettings', this, true)">
+            <i class="fa-solid fa-sliders"></i>ตั้งค่าระบบ
+        </button>
     </div>
 
-    <div class="admin-container">
+    <div class="admin-container">        
+        <div class="sidebar">            
+            <div class="sidebar-header">                
+                <h3>RISZY RED</h3>                
+                <span>CRIMSON SYSTEM V5.80</span>            
+            </div>                        
+            <button class="menu-btn active" id="d-nav-dashboard" onclick="switchAdminTab('dashboard', this, false)">                
+                <i class="fa-solid fa-chart-line"></i> หน้าแรกและสถิติ            
+            </button>            
+            <button class="menu-btn" id="d-nav-keyManage" onclick="switchAdminTab('keyManage', this, false)">                
+                <i class="fa-solid fa-id-card"></i> ค้นหาและจัดการคีย์            
+            </button>            
+            <button class="menu-btn" id="d-nav-featureManage" onclick="switchAdminTab('featureManage', this, false)">                
+                <i class="fa-solid fa-bolt"></i> จัดการฟังก์ชันตัวช่วย            
+            </button>            
+            <button class="menu-btn" id="d-nav-generalSettings" onclick="switchAdminTab('generalSettings', this, false)">                
+                <i class="fa-solid fa-sliders"></i> ตั้งค่าระบบ & ปิดปรับปรุง            
+            </button>        
+        </div>        
         
-        <div class="sidebar">
-            <div class="sidebar-header">
-                <h3>RISZY CONTROL</h3>
-                <span>ADMIN PLATFORM V5.5</span>
-            </div>
+        <div class="main-content">            
             
-            <button class="menu-btn active" onclick="switchAdminTab('dashboard', this)">
-                <i class="fa-solid fa-chart-line"></i> หน้าแรกและสถิติ
-            </button>
-            <button class="menu-btn" onclick="switchAdminTab('keyManage', this)">
-                <i class="fa-solid fa-id-card"></i> ค้นหาและจัดการคีย์
-            </button>
-            <button class="menu-btn" onclick="switchAdminTab('featureManage', this)">
-                <i class="fa-solid fa-bolt"></i> จัดการฟังก์ชันตัวช่วย
-            </button>
-            <button class="menu-btn" onclick="switchAdminTab('generalSettings', this)">
-                <i class="fa-solid fa-sliders"></i> ตั้งค่าทั่วไปในเว็บ
-            </button>
-        </div>
-
-        <div class="main-content">
-
-            <div id="section-dashboard" class="content-section active-section">
-                <div class="section-title"><i class="fa-solid fa-chart-line"></i> ภาพรวมข้อมูลเซิร์ฟเวอร์เรียลไทม์</div>
+            <div id="section-dashboard" class="content-section active-section">                
+                <div class="section-title"><i class="fa-solid fa-chart-line"></i> ภาพรวมฐานข้อมูลระบบคลาวด์สด</div>                                
+                <div class="stat-grid">                    
+                    <div class="stat-card">                        
+                        <div class="stat-info"><h4>คีย์รวมทั้งหมด</h4><p id="stat-total-keys">0</p></div>                        
+                        <div class="stat-icon"><i class="fa-solid fa-key"></i></div>                    
+                    </div>                    
+                    <div class="stat-card" style="border-color: rgba(255,170,0,0.3);">                        
+                        <div class="stat-info"><h4>คีย์เปิดใช้งานอยู่</h4><p id="stat-used-keys">0</p></div>                        
+                        <div class="stat-icon" style="color:var(--warning-orange);"><i class="fa-solid fa-desktop"></i></div>                    
+                    </div>                    
+                    <div class="stat-card" style="border-color: rgba(255, 0, 68, 0.4);">                        
+                        <div class="stat-info"><h4>คีย์หมดอายุแล้ว</h4><p id="stat-expired-keys">0</p></div>                        
+                        <div class="stat-icon" style="color:var(--primary-red);"><i class="fa-solid fa-calendar-xmark"></i></div>                    
+                    </div>                
+                    <div class="stat-card" style="border-color: rgba(255,255,255,0.2);">                        
+                        <div class="stat-info"><h4>ฟังก์ชันตัวช่วย</h4><p id="stat-total-features">0</p></div>                        
+                        <div class="stat-icon" style="color:#fff;"><i class="fa-solid fa-atom"></i></div>                    
+                    </div>
+                </div>                                
                 
-                <div class="stat-grid">
-                    <div class="stat-card">
-                        <div class="stat-info"><h4>คีย์ทั้งหมดในระบบ</h4><p id="stat-total-keys">0</p></div>
-                        <div class="stat-icon"><i class="fa-solid fa-key"></i></div>
-                    </div>
-                    <div class="stat-card">
-                        <div class="stat-info"><h4>คีย์ที่เติมเปิดเครื่องแล้ว</h4><p id="stat-used-keys">0</p></div>
-                        <div class="stat-icon"><i class="fa-solid fa-desktop"></i></div>
-                    </div>
-                    <div class="stat-card">
-                        <div class="stat-info"><h4>ฟังก์ชันช่วยเหลือระบบ</h4><p id="stat-total-features">0</p></div>
-                        <div class="stat-icon"><i class="fa-solid fa-gamepad"></i></div>
-                    </div>
-                </div>
+                <div class="form-box" style="background: linear-gradient(135deg, rgba(255,0,68,0.06) 0%, transparent 100%);">                    
+                    <h3 style="color: var(--neon-red); font-size: 1.1rem; margin-bottom: 10px;"><i class="fa-solid fa-circle-check"></i> ข้อมูลการอัปเดตแกนเซิร์ฟเวอร์หลัก (Red Engine 2026)</h3>                    
+                    <p style="font-size: 0.9rem; color: var(--text-gray); line-height: 1.7;">แก้ไขบั๊กเรื่อง Feature Data ไม่โหลดเรียบร้อย 100% พร้อมจัดระเบียบหน้าสรุปข้อมูลคีย์ (Key Inspector Report) ให้แสดงรายละเอียดแบบแบ่งบล็อกชัดเจน แอดมินตรวจสอบเลข Device หรือวันเวลาคงเหลือได้ง่ายดายยิ่งขึ้นทั้งบนหน้าจอสัมผัสสมาร์ตโฟนและเดสก์ท็อป</p>                
+                </div>            
+            </div>            
+            
+            <div id="section-keyManage" class="content-section">                
+                <div class="section-title"><i class="fa-solid fa-id-card"></i> แผงตรวจสอบสถานะและสร้างรหัสคีย์</div>                                
                 
-                <div class="form-box" style="background: linear-gradient(135deg, rgba(255,0,60,0.05) 0%, transparent 100%);">
-                    <h3 style="color: var(--primary-red); font-size: 1.1rem; margin-bottom: 10px;"><i class="fa-solid fa-circle-check"></i> ระบบการทำงานรุ่นอัปเกรด V5.5 (Mobile Friendly)</h3>
-                    <p style="font-size: 0.88rem; color: var(--text-gray); line-height: 1.6;">ระบบเวอร์ชันนี้ปรับปรุงให้แสดงผลได้สมบูรณ์แบบบนสมาร์ตโฟน เพิ่มปุ่ม Quick-Copy เพื่อความไวด้านการส่งงานให้ลูกค้า พร้อมช่องป้อนปรับเปลี่ยนระยะเวลาวันหมดอายุแบบยืดหยุ่นได้ทันทีในคลิกเดียว</p>
-                </div>
-            </div>
-
-            <div id="section-keyManage" class="content-section">
-                <div class="section-title"><i class="fa-solid fa-id-card"></i> ค้นหา เช็คประวัติ และสร้างคีย์ลูกค้า VIP</div>
+                <div class="form-box">                    
+                    <h3><i class="fa-solid fa-plus-circle" style="color:var(--primary-red);"></i> ปั๊มผลิตรหัสคีย์ VIP ชุดใหม่</h3>                    
+                    <div class="form-grid">                        
+                        <div class="input-group">                            
+                            <label>กำหนดเวลาใช้งาน (หน่วยเป็น: วัน)</label>                            
+                            <input type="number" id="genKeyDays" class="form-input" value="30" min="1">                        
+                        </div>                        
+                        <div class="input-group">                            
+                            <label>จำนวนคีย์ที่ต้องการสร้างในรอบนี้</label>                            
+                            <input type="number" id="genKeyAmount" class="form-input" value="1" min="1" max="50">                        
+                        </div>                    
+                    </div>                    
+                    <button class="btn btn-red" onclick="generatePremiumKeys()"><i class="fa-solid fa-gears"></i> เริ่มกระบวนการสร้างคีย์ความปลอดภัย</button>                
+                </div>                
                 
-                <div class="form-box">
-                    <h3 style="font-size: 0.95rem; margin-bottom:15px; color:#fff;"><i class="fa-solid fa-plus-circle"></i> ปั๊มรหัสคีย์พรีเมียมชุดใหม่</h3>
-                    <div class="form-grid">
-                        <div class="input-group">
-                            <label>กำหนดวันใช้งาน (วัน)</label>
-                            <input type="number" id="genKeyDays" class="form-input" value="30" min="1">
-                        </div>
-                        <div class="input-group">
-                            <label>จำนวนชุดคีย์ที่ปั๊มต่อรอบ</label>
-                            <input type="number" id="genKeyAmount" class="form-input" value="1" min="1" max="50">
-                        </div>
-                    </div>
-                    <button class="btn btn-red" onclick="generatePremiumKeys()"><i class="fa-solid fa-gears"></i> ประมวลผลสร้างรหัสคีย์ใหม่</button>
-                </div>
-
-                <div class="search-filter-wrapper">
-                    <div class="search-box-container">
-                        <i class="fa-solid fa-magnifying-glass"></i>
-                        <input type="text" id="adminKeySearchInput" class="search-input" placeholder="🔍 ค้นหาข้อมูลได้ทันที... (พิมพ์รหัสคีย์ หรือ เลข Device ID)" oninput="filterAndRenderKeysTable()">
+                <div class="search-filter-wrapper">                    
+                    <div class="search-box-container">                        
+                        <i class="fa-solid fa-magnifying-glass"></i>                        
+                        <input type="text" id="adminKeySearchInput" class="search-input" placeholder="พิมพ์รหัสคีย์ หรือค้นหาผ่านเลข Device ID ลูกค้าเพื่อตรวจประวัติแบบด่วน..." oninput="filterAndRenderKeysTable()">                    
+                    </div>                                        
+                    <div class="filter-tabs">                        
+                        <button class="filter-tab-btn active" id="filter-all" onclick="setKeyStatusFilter('all')">คีย์ทั้งหมดในฐานคลาวด์</button>                        
+                        <button class="filter-tab-btn" id="filter-unused" onclick="setKeyStatusFilter('unused')">🆕 ยังไม่ได้ใช้งาน</button>                        
+                        <button class="filter-tab-btn" id="filter-active" onclick="setKeyStatusFilter('active')">⚡ กำลังเปิดใช้งาน</button>                        
+                        <button class="filter-tab-btn" id="filter-expired" onclick="setKeyStatusFilter('expired')" style="color:#ff4d79;">🚫 หมดอายุแล้ว</button>                    
                     </div>
                     
-                    <div class="filter-tabs">
-                        <button class="filter-tab-btn active" id="filter-all" onclick="setKeyStatusFilter('all')">คีย์ทั้งหมด</button>
-                        <button class="filter-tab-btn" id="filter-unused" onclick="setKeyStatusFilter('unused')">ยังไม่ได้ใช้</button>
-                        <button class="filter-tab-btn" id="filter-used" onclick="setKeyStatusFilter('used')">ใช้งานแล้ว</button>
+                    <div style="margin-top: 5px;">
+                        <button class="btn btn-sm btn-grey" onclick="deleteAllExpiredKeys()" style="border-color: rgba(255,0,68,0.4); background: rgba(255,0,68,0.05); color:#ff4d79; font-weight: bold;">
+                            <i class="fa-solid fa-dumpster-fire"></i> สั่งกวาดล้างคีย์ที่หมดอายุทั้งหมดออกจากเว็บถาวร
+                        </button>
                     </div>
-                </div>
-
-                <h3 style="font-size:1.05rem; margin-bottom:12px;"><i class="fa-solid fa-database"></i> ฐานข้อมูลรายการคีย์ของลูกค้าทั้งหมด</h3>
-                <div class="table-wrapper">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>รหัสคีย์พรีเมียม (Key ID)</th>
-                                <th>เวลาคงเหลือหลัก</th>
-                                <th>สถานะ</th>
-                                <th>ผูกมัดรหัสเครื่อง (Device ID)</th>
-                                <th style="text-align:center; width: 300px;">เมนูและคำสั่งการจัดการ</th>
-                            </tr>
-                        </thead>
-                        <tbody id="keysTableBody">
-                            <tr><td colspan="5" style="text-align:center; color:var(--text-gray);">กรุณารอล็อกอินเพื่อเรียกฐานข้อมูล...</td></tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-
-            <div id="section-featureManage" class="content-section">
-                <div class="section-title"><i class="fa-solid fa-bolt"></i> แผงควบคุมสวิตช์ฟังก์ชันตัวช่วยเล่นคลาวด์</div>
+                </div>                
                 
-                <div class="form-box">
-                    <h3 style="font-size:0.95rem; margin-bottom:15px; color:#fff;"><i class="fa-solid fa-circle-plus"></i> เพิ่มฟังก์ชันโกงเกมนวัตกรรมใหม่</h3>
-                    <div style="display:flex; flex-direction:column; gap:12px; max-width:550px;">
-                        <input type="text" id="newFeatureName" class="form-input" placeholder="ตัวอย่างเช่น: ล็อกหัวถาวร 360 องศา, ดึงเป้าออโต้">
-                        <button class="btn btn-red" onclick="addNewCloudFeature()"><i class="fa-solid fa-arrow-up-from-bracket"></i> เปิดระบบเข้าแอป</button>
-                    </div>
-                </div>
-
-                <h3 style="font-size:1.05rem; margin-bottom:12px;"><i class="fa-solid fa-eye"></i> รายการระบบช่วยเล่นที่ส่งไปยังมือถือลูกค้า</h3>
-                <div class="table-wrapper" style="max-width: 650px;">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>รายชื่อฟังก์ชันระบบช่วยเหลือ</th>
-                                <th style="text-align:center; width:150px;">ถอดถอนฟังก์ชัน</th>
-                            </tr>
-                        </thead>
-                        <tbody id="featuresTableBody">
-                            <tr><td colspan="2" style="text-align:center; color:var(--text-gray);">กำลังโหลดข้อมูลจากคลาวด์...</td></tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-
-            <div id="section-generalSettings" class="content-section">
-                <div class="section-title"><i class="fa-solid fa-sliders"></i> ตั้งค่าข้อมูลสะพานช่องทางติดต่อ</div>
+                <h3 style="font-size:1.1rem; margin-bottom:15px; color:#fff;"><i class="fa-solid fa-database" style="color:var(--neon-red);"></i> รายการตรวจสอบและแก้ไขคีย์ผู้ใช้งาน</h3>                
                 
-                <div class="form-box" style="max-width:600px;">
-                    <h3 style="font-size:0.95rem; margin-bottom:15px; color:#fff;"><i class="fa-brands fa-facebook-f"></i> บันทึกที่อยู่ URL เฟสบุ๊คหลักสำหรับให้ลูกค้าส่งข้อความ</h3>
-                    <div class="input-group" style="margin-bottom:20px;">
-                        <label>ที่อยู่ลิงก์แอดมินเพจหรือเฟสบุ๊คส่วนตัว</label>
-                        <input type="text" id="settingsFacebookInput" class="form-input" placeholder="https://www.facebook.com/youridentity">
-                    </div>
-                    <button class="btn btn-red" onclick="saveGeneralAdminSettings()"><i class="fa-solid fa-floppy-disk"></i> อัปเดตลิงก์ติดต่อ</button>
+                <div class="table-wrapper">                    
+                    <table>                        
+                        <thead>                            
+                            <tr>                                
+                                <th>รหัสคีย์หลัก (Premium Key)</th>                                
+                                <th>การคำนวณวันคงเหลือ</th>                                
+                                <th>สถานะใช้งาน</th>                                
+                                <th>รหัสเครื่องผูกมัด (Device ID)</th>                                
+                                <th style="text-align:center; width: 270px;">ควบคุม & ปรับปรุง</th>                            
+                            </tr>                        
+                        </thead>                        
+                        <tbody id="keysTableBody">                            
+                            <tr><td colspan="5" style="text-align:center; color:var(--text-gray);">ระบบกำลังเรียกคืนข้อมูลจาก Google Cloud Server...</td></tr>                        
+                        </tbody>                    
+                    </table>                
                 </div>
-            </div>
 
-        </div>
-    </div>
-
-    <script>
-        // --- 1. คอนฟิกฐานข้อมูล Firebase ยึดโครงสร้างเดิมของคุณเพื่อการเชื่อมต่อที่ต่อเนื่อง ---
-        const firebaseConfig = {
-            apiKey: "AIzaSyDdVwtGix3Vspr0VVqW5-M5PL6IQZ-9guk",
-            authDomain: "kuku-bd6bd.firebaseapp.com",
-            projectId: "kuku-bd6bd",
-            storageBucket: "kuku-bd6bd.firebasestorage.app",
-            messagingSenderId: "20260309266",
-            appId: "1:20260309266:web:95cff78d1d9bc402344bcb",
-            measurementId: "G-1YNH71SD69"
-        };
-        firebase.initializeApp(firebaseConfig);
-        const db = firebase.firestore();
-
-        let cachedKeysArray = []; 
-        let currentActiveStatusFilter = 'all';
-
-        // --- 2. ฟังก์ชันตรวจสอบสิทธิ์รหัสผ่านแอดมิน ---
-        function verifyAdminIdentity() {
-            const secretPass = document.getElementById('adminPasswordInput').value;
-            if(secretPass === 'admin') {
-                Swal.fire({ icon: 'success', title: 'การเข้าถึงได้รับการยืนยัน', text: 'ยินดีต้อนรับแอดมิน เข้าสู่ระบบจัดการฐานข้อมูล', timer: 1300, showConfirmButton: false });
-                document.getElementById('adminLoginOverlay').style.display = 'none';
-                startStreamingDatabaseData(); 
-            } else {
-                Swal.fire({ icon: 'error', title: 'รหัสเข้าไม่ถูกต้อง', text: 'กรุณาลองป้อนรหัสผ่านแอดมินอีกครั้งครับ!', confirmButtonColor: '#ff003c' });
-            }
-        }
-
-        // --- 3. ฟังก์ชันสลับการมองเห็นของแท็บเมนู (เลื่อนจอขึ้นบนสุดอัตโนมัติเมื่อกดบนมือถือ) ---
-        function switchAdminTab(tabIdentifier, menuElement) {
-            document.querySelectorAll('.menu-btn').forEach(btn => btn.classList.remove('active'));
-            document.querySelectorAll('.content-section').forEach(sec => sec.classList.remove('active-section'));
+                <div class="mobile-card-list" id="keysMobileCardList">
+                    </div>
+            </div>            
             
-            menuElement.classList.add('active');
-            document.getElementById('section-' + tabIdentifier).classList.add('active-section');
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        }
-
-        // --- 4. ฟังก์ชันเปิดระบบการสตรีมเชื่อมโยงข้อมูลสด (Real-time Cloud Sync Listener) ---
-        function startStreamingDatabaseData() {
-            db.collection("keys").onSnapshot(snapshot => {
-                cachedKeysArray = [];
-                let totalCount = snapshot.size;
-                let usedCount = 0;
-
-                snapshot.forEach(doc => {
-                    const data = doc.data();
-                    if(data.status === 'used') usedCount++;
-                    cachedKeysArray.push({
-                        keyId: doc.id,
-                        days: data.days || 0,
-                        status: data.status,
-                        deviceId: data.deviceId || '',
-                        expiresAt: data.expiresAt || 0
-                    });
-                });
-
-                document.getElementById('stat-total-keys').innerText = totalCount;
-                document.getElementById('stat-used-keys').innerText = usedCount;
-                filterAndRenderKeysTable();
-            });
-
-            db.collection("features").onSnapshot(snapshot => {
-                document.getElementById('stat-total-features').innerText = snapshot.size;
-                const tbody = document.getElementById('featuresTableBody');
-                tbody.innerHTML = '';
-
-                if(snapshot.empty) {
-                    tbody.innerHTML = '<tr><td colspan="2" style="text-align:center; color:var(--text-gray);">แผงหน้าจอเลือกฟังก์ชันยังคงว่างเปล่า</td></tr>';
-                    return;
-                }
-
-                snapshot.forEach(doc => {
-                    const feat = doc.data();
-                    tbody.innerHTML += `
-                        <tr>
-                            <td style="font-weight:500;"><i class="fa-solid fa-atom" style="color:var(--primary-red); margin-right:8px;"></i> ${feat.name}</td>
-                            <td style="text-align:center;">
-                                <button class="btn btn-sm btn-grey" onclick="deleteCloudFeature('${doc.id}', '${feat.name}')"><i class="fa-solid fa-trash-can"></i> ลบฟังก์ชัน</button>
-                            </td>
-                        </tr>
-                    `;
-                });
-            });
-
-            db.collection("settings").doc("general").get().then(doc => {
-                if(doc.exists && doc.data().facebookLink) {
-                    document.getElementById('settingsFacebookInput').value = doc.data().facebookLink;
-                }
-            });
-        }
-
-        function setKeyStatusFilter(statusType) {
-            currentActiveStatusFilter = statusType;
-            document.querySelectorAll('.filter-tab-btn').forEach(btn => btn.classList.remove('active'));
-            document.getElementById('filter-' + statusType).classList.add('active');
-            filterAndRenderKeysTable();
-        }
-
-        // --- 5. ฟังก์ชันอำนวยความสะดวก: คัดลอกรหัสคีย์ด่วนผ่านปุ่ม (Quick Copy Button Feature) ---
-        function copyKeyToClipboard(textToCopy) {
-            navigator.clipboard.writeText(textToCopy).then(() => {
-                const Toast = Swal.mixin({
-                    toast: true,
-                    position: 'top-end',
-                    showConfirmButton: false,
-                    timer: 1500,
-                    timerProgressBar: true,
-                    background: '#0f0708',
-                    color: '#00e5ff'
-                });
-                Toast.fire({
-                    icon: 'success',
-                    title: 'คัดลอกคีย์เรียบร้อย!'
-                });
-            }).catch(err => {
-                Swal.fire({ icon: 'error', title: 'คัดลอกไม่สำเร็จ', text: 'อุปกรณ์ของคุณไม่รองรับคำสั่งอัตโนมัติ' });
-            });
-        }
-
-        // --- 6. ฟังก์ชันเรนเดอร์ตารางประมวลผลพร้อมปุ่มคลิกคัดลอกคีย์ด่วนสะดวกรวดเร็ว ---
-        function filterAndRenderKeysTable() {
-            const tableBody = document.getElementById('keysTableBody');
-            const searchQueryValue = document.getElementById('adminKeySearchInput').value.trim().toLowerCase();
-            tableBody.innerHTML = '';
-
-            const filteredArray = cachedKeysArray.filter(item => {
-                if(currentActiveStatusFilter !== 'all' && item.status !== currentActiveStatusFilter) return false;
-                const matchInKey = item.keyId.toLowerCase().includes(searchQueryValue);
-                const matchInDevice = item.deviceId.toLowerCase().includes(searchQueryValue);
-                return matchInKey || matchInDevice;
-            });
-
-            if(filteredArray.length === 0) {
-                tableBody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--text-gray); padding: 30px 0;">🔍 ไม่พบข้อมูลคีย์หรือรหัสเครื่องที่ตรงกับเงื่อนไขการค้นหา</td></tr>';
-                return;
-            }
-
-            filteredArray.forEach(item => {
-                const badgeClass = item.status === 'used' ? 'badge-used' : 'badge-unused';
-                const badgeText = item.status === 'used' ? 'ใช้งานแล้ว' : 'ยังไม่ได้ใช้';
+            <div id="section-featureManage" class="content-section">                
+                <div class="section-title"><i class="fa-solid fa-bolt"></i> หน้าจัดการระบบฟังก์ชันตัวช่วยเล่นคลาวด์</div>                                
                 
-                let displayExpiryStr = '—';
-                if(item.status === 'used' && item.expiresAt > 0) {
-                    const diffTime = item.expiresAt - new Date().getTime();
-                    if(diffTime <= 0) {
-                        displayExpiryStr = '<span style="color:#ff3333; font-weight:bold;">หมดอายุ</span>';
-                    } else {
-                        const daysLeft = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-                        displayExpiryStr = `<span style="color:var(--success-green); font-weight:bold;">เหลือ ${daysLeft} วัน</span>`;
-                    }
-                } else {
-                    displayExpiryStr = `${item.days} วัน (ยังไม่เริ่มนับ)`;
-                }
+                <div class="form-box">                    
+                    <h3><i class="fa-solid fa-circle-plus" style="color:var(--neon-red);"></i> เพิ่มชุดระบบฟังก์ชันตัวช่วยออนไลน์ใหม่</h3>                    
+                    <div style="display:flex; flex-direction:column; gap:15px; max-width:550px;">                        
+                        <input type="text" id="newFeatureName" class="form-input" placeholder="ตัวอย่าง: แสดงเส้นกรอบศัตรู WallHack 3D, ล็อกเป้าความเร็วสูง">                        
+                        <button class="btn btn-red" onclick="addNewCloudFeature()">
+                            <i class="fa-solid fa-arrow-up-from-bracket"></i> อัปโหลดฟังก์ชันส่งเข้าแอปพลิเคชันทันที
+                        </button>                    
+                    </div>                
+                </div>                
+                
+                <h3 style="font-size:1.1rem; color:#fff; margin-bottom:5px;"><i class="fa-solid fa-eye" style="color:var(--neon-red);"></i> สถานะฟังก์ชันที่กำลังสตรีมมิ่งสดบนมือถือลูกค้า</h3>                
+                <p style="font-size:0.85rem; color:var(--text-gray); margin-bottom:20px;">เมื่อกดเพิ่มหรือลบข้อมูลด้านล่าง หน้าแอปพลิเคชันสำหรับเติมคีย์ของลูกค้าจะซิงค์เปลี่ยนแปลงตามทันทีแบบอัตโนมัติ</p>
+                
+                <div class="features-grid" id="featuresGridContainer">
+                    </div>            
+            </div>            
+            
+            <div id="section-generalSettings" class="content-section">                
+                <div class="section-title"><i class="fa-solid fa-sliders"></i> ตั้งค่าระบบความปลอดภัยและโหมดเซิร์ฟเวอร์</div>                                
+                
+                <div class="form-box" style="border: 1px solid rgba(255, 0, 68, 0.3); background: linear-gradient(145deg, rgba(255,0,68,0.03) 0%, rgba(22,3,7,0.8) 100%);">                    
+                    <h3 style="color:var(--neon-red);"><i class="fa-solid fa-triangle-exclamation"></i> สวิตช์ปิดปรับปรุงเซิร์ฟเวอร์ชั่วคราว (Maintenance Lock)</h3>                    
+                    <div class="input-group" style="margin-bottom:15px;">                        
+                        <label>เลือกสถานะการเปิดให้บริการแอปพลิเคชันหลัก</label>                        
+                        <select id="settingsMaintenanceMode" class="form-input" style="background:#0a0103; color: #fff; cursor: pointer;">
+                            <option value="false">🟢 เซิร์ฟเวอร์เปิดบริการตามปกติ (Server Online)</option>
+                            <option value="true">🔴 บล็อกปิดปรับปรุงระบบชั่วคราว (Maintenance Blocked)</option>
+                        </select>
+                    </div>                    
+                    <div class="input-group" style="margin-bottom:20px;">                        
+                        <label>ข้อความระบุสาเหตุ (แจ้งเตือนผู้ใช้บนหน้าจอแอป)</label>                        
+                        <textarea id="settingsMaintenanceReason" class="form-input" rows="3" style="resize:none;" placeholder="ตัวอย่าง: แอดมินกำลังอัปเดตระบบตรวจจับความปลอดภัยประจำสัปดาห์ คาดว่าจะใช้งานได้ปกติในเวลา 18:00 น. นี้นะครับ..."></textarea>
+                    </div>                    
+                    <button class="btn btn-red" onclick="saveMaintenanceSettings()"><i class="fa-solid fa-cloud-arrow-up"></i> บันทึกและส่งคำสั่งแช่แข็งเซิร์ฟเวอร์</button>                
+                </div>
 
-                const deviceDisplay = item.deviceId ? `<i class="fa-solid fa-mobile-screen" style="color:var(--neon-blue);"></i> ${item.deviceId}` : '<span style="color:rgba(255,255,255,0.2);">ว่างเปล่า</span>';
-
-                const rowDataStructure = `
-                    <tr>
-                        <td>
-                            <div class="key-display-flex">
-                                <span style="font-family:monospace; font-weight:700; color:#fff; font-size:0.95rem;">${item.keyId}</span>
-                                <button class="btn-copy" onclick="copyKeyToClipboard('${item.keyId}')" title="คัดลอกคีย์"><i class="fa-solid fa-copy"></i></button>
-                            </div>
-                        </td>
-                        <td>${displayExpiryStr}</td>
-                        <td><span class="badge ${badgeClass}">${badgeText}</span></td>
-                        <td style="font-family:monospace; font-size:0.85rem;">${deviceDisplay}</td>
-                        <td>
-                            <div class="action-container">
-                                <button class="btn btn-sm btn-blue" onclick="inspectDetailedKeyInfo('${item.keyId}')"><i class="fa-solid fa-circle-info"></i> ดูข้อมูล/จัดการ</button>
-                                <button class="btn btn-sm btn-orange" onclick="resetKeyDeviceBinding('${item.keyId}')"><i class="fa-solid fa-rotate"></i> รีเซ็ต</button>
-                                <button class="btn btn-sm btn-grey" onclick="deleteKeyFromCloud('${item.keyId}')"><i class="fa-solid fa-trash"></i> ลบ</button>
-                            </div>
-                        </td>
-                    </tr>
-                `;
-                tableBody.innerHTML += rowDataStructure;
-            });
-        }
-
-        // --- 7. หน้ารายงานข้อมูลเชิงลึกรายบุคคล พร้อมระบบ "กรอกจำนวนวันเพื่อปรับเปลี่ยนอายุคีย์" ได้ตามใจชอบ ---
-        function inspectDetailedKeyInfo(keyId) {
-            const targetObject = cachedKeysArray.find(k => k.keyId === keyId);
-            if(!targetObject) return;
-
-            let dateStringFormatted = "ยังไม่ได้เปิดใช้งานเพื่อเริ่มนับเวลา";
-            if(targetObject.expiresAt > 0) {
-                dateStringFormatted = new Date(targetObject.expiresAt).toLocaleString('th-TH', { timeZone: 'Asia/Bangkok' }) + " น.";
+                <div class="form-box">                    
+                    <h3><i class="fa-solid fa-link" style="color:var(--neon-red);"></i> ป้ายประกาศหน้าบอร์ด & ลิงก์ติดต่อแอดมิน</h3>                    
+                    <div class="input-group" style="margin-bottom:15px;">                        
+                        <label>ที่อยู่ลิงก์ติดต่อส่วนตัวของแอดมิน (Facebook / Line URL)</label>                        
+                        <input type="text" id="settingsFacebookInput" class="form-input" placeholder="https://www.facebook.com/yourprofile">                    
+                    </div>                    
+                    <div class="input-group" style="margin-bottom:20px;">                        
+                        <label>ข้อความแถบป้ายไฟประกาศหน้าแอปสมาชิก</label>                        
+                        <input type="text" id="settingsAnnouncementInput" class="form-input" placeholder="ยินดีต้อนรับสมาชิก VIP ทุกท่านเข้าสู่ระบบบอร์ดช่วยเล่นความเร็วสูง...">                    
+                    </div>                    
+                    <button class="btn btn-blue" onclick="saveGeneralAdminSettings()"><i class="fa-solid fa-floppy-disk"></i> อัปเดตข้อมูลขึ้นระบบ</button>                
+                </div>            
+            </div>        
+        </div>    
+    </div>    
+    
+    <script>        
+        // --- 1. ผูกโยงฐานข้อมูล Google Firestore ของเซิร์ฟเวอร์เดิมของคุณ ---        
+        const firebaseConfig = {            
+            apiKey: "AIzaSyDdVwtGix3Vspr0VVqW5-M5PL6IQZ-9guk",            
+            authDomain: "kuku-bd6bd.firebaseapp.com",            
+            projectId: "kuku-bd6bd",            
+            storageBucket: "kuku-bd6bd.firebasestorage.app",            
+            messagingSenderId: "20260309266",            
+            appId: "1:20260309266:web:95cff78d1d9bc402344bcb",            
+            measurementId: "G-1YNH71SD69"        
+        };        
+        firebase.initializeApp(firebaseConfig);        
+        const db = firebase.firestore();        
+        
+        let cachedKeysArray = [];         
+        let currentActiveStatusFilter = 'all';        
+        
+        // --- 2. ยืนยันรหัสเข้าห้องควบคุม ---        
+        function verifyAdminIdentity() {            
+            const secretPass = document.getElementById('adminPasswordInput').value;            
+            if(secretPass === 'admin') {                
+                Swal.fire({ icon: 'success', title: 'ปลดล็อกแผงควบคุมสำเร็จ', text: 'ยินดีต้อนรับเข้าสู่ระบบจัดการ Crimson Engine VIP', timer: 1400, showConfirmButton: false });                
+                document.getElementById('adminLoginOverlay').style.display = 'none';                
+                startStreamingDatabaseData();             
+            } else {                
+                Swal.fire({ icon: 'error', title: 'รหัสผ่านแอดมินไม่ถูกต้อง', text: 'กรุณาลองระบุรหัสใหม่อีกครั้งความปลอดภัยระดับสูง', confirmButtonColor: '#ff0044' });            
+            }        
+        }        
+        
+        // --- 3. ฟังก์ชันสลับเมนูแท็บ (Responsive Tab Switching) ---        
+        function switchAdminTab(tabIdentifier, menuElement, isMobileClick) {            
+            document.querySelectorAll('.menu-btn').forEach(btn => btn.classList.remove('active'));            
+            document.querySelectorAll('.mobile-nav-btn').forEach(btn => btn.classList.remove('active'));            
+            document.querySelectorAll('.content-section').forEach(sec => sec.classList.remove('active-section'));                                    
+            
+            if(isMobileClick) {
+                menuElement.classList.add('active');
+                const targetDesktopMenu = document.getElementById('d-nav-' + tabIdentifier);
+                if(targetDesktopMenu) targetDesktopMenu.classList.add('active');
+            } else {
+                menuElement.classList.add('active');
+                const targetMobileMenu = document.getElementById('m-nav-' + tabIdentifier);
+                if(targetMobileMenu) targetMobileMenu.classList.add('active');
             }
 
-            Swal.fire({
-                title: '📌 รายงานข้อมูลเชิงลึกของคีย์ลูกค้า',
-                background: '#0f0708',
-                color: '#fff',
-                confirmButtonColor: '#ff003c',
-                confirmButtonText: 'ปิดหน้าต่างรายงาน',
-                html: `
-                    <div style="text-align:left; font-size:0.9rem; border-top:1px solid rgba(255,0,60,0.2); margin-top:15px; padding-top:15px; line-height:2;">
-                        <p style="margin-bottom:8px; display:flex; align-items:center; gap:8px;">
-                            <strong>🔑 รหัสคีย์หลัก:</strong> 
-                            <span style="color:var(--neon-blue); font-family:monospace; font-size:1.05rem;">${targetObject.keyId}</span>
-                            <button class="btn-copy" onclick="copyKeyToClipboard('${targetObject.keyId}')" style="padding: 2px 6px; font-size: 0.7rem;"><i class="fa-solid fa-copy"></i> คัดลอก</button>
-                        </p>
-                        <p style="margin-bottom:8px;"><strong>📅 จำนวนวันตั้งต้น:</strong> ${targetObject.days} วัน</p>
-                        <p style="margin-bottom:8px;"><strong>🚦 สถานะคีย์:</strong> ${targetObject.status === 'used' ? '<span style="color:#ff9100;">เปิดใช้แล้ว</span>' : '<span style="color:#00ff66;">พร้อมจำหน่าย</span>'}</p>
-                        <p style="margin-bottom:8px;"><strong>🆔 รหัสเฉพาะเครื่องที่ผูก (Device ID):</strong> <span style="font-family:monospace; color:#fff;">${targetObject.deviceId || 'ไม่มีการผูกเครื่อง'}</span></p>
-                        <p style="margin-bottom:15px;"><strong>⏰ วันหมดอายุในเซิร์ฟเวอร์:</strong> <span style="color:#ff3366;">${dateStringFormatted}</span></p>
-                        
-                        <div style="background:rgba(255,255,255,0.03); border:1px dashed rgba(255,255,255,0.1); padding:15px; border-radius:12px; margin-top:10px;">
-                            <span style="font-size:0.85rem; color:var(--text-gray); display:block; margin-bottom:10px;"><i class="fa-solid fa-clock-rotate-left"></i> แผงควบคุมตั้งค่ากำหนดวันใช้งานคีย์:</span>
-                            
-                            <div style="display:flex; flex-direction:column; gap:10px;">
-                                <div style="display:flex; gap:8px; align-items:center;">
-                                    <input type="number" id="customModifyDaysInput" class="form-input" value="30" min="1" style="flex:1; text-align:center; background:#000; border-color:rgba(0,229,255,0.2);">
-                                    <button class="btn btn-sm btn-blue" onclick="executeCustomKeyExpiryChange('${targetObject.keyId}')" style="padding: 12px 15px;"><i class="fa-solid fa-calendar-check"></i> บันทึกจำนวนวันใหม่</button>
-                                </div>
-                                <div style="font-size:0.75rem; color:#aaa; line-height:1.4;">
-                                    * หมายเหตุ: หากคีย์ยังไม่เปิดใช้งาน ระบบจะปรับจำนวนวันตั้งต้น แต่หากคีย์ถูกเปิดใช้แล้ว ระบบจะคำนวณและอัปเดตวันหมดอายุจากวินาทีนี้ไปตามจำนวนวันที่ระบุใหม่ทันที
-                                </div>
+            document.getElementById('section-' + tabIdentifier).classList.add('active-section');            
+            window.scrollTo({ top: 0, behavior: 'smooth' });        
+        }        
+        
+        // --- 4. เปิดสตรีมซิงค์ข้อมูลสดแบบเรียลไทม์ (ซ่อมจุดผิดพลาดครบครัน) ---        
+        function startStreamingDatabaseData() {            
+            db.collection("keys").onSnapshot(snapshot => {                
+                cachedKeysArray = [];                
+                let totalCount = snapshot.size;                
+                let activeUsedCount = 0;                
+                let expiredCount = 0;
+                const nowTime = new Date().getTime();
+                
+                snapshot.forEach(doc => {                    
+                    const data = doc.data();                    
+                    const checkExpired = data.status === 'used' && data.expiresAt > 0 && nowTime > data.expiresAt;
+                    
+                    if(data.status === 'used' && !checkExpired) activeUsedCount++;                    
+                    if(checkExpired) expiredCount++;
+                    
+                    cachedKeysArray.push({                        
+                        keyId: doc.id,                        
+                        days: data.days || 0,                        
+                        status: data.status,                        
+                        deviceId: data.deviceId || '',                        
+                        expiresAt: data.expiresAt || 0                    
+                    });                
+                });                
+                
+                document.getElementById('stat-total-keys').innerText = totalCount;                
+                document.getElementById('stat-used-keys').innerText = activeUsedCount;                
+                document.getElementById('stat-expired-keys').innerText = expiredCount;                
+                filterAndRenderKeysTable();            
+            }, error => {
+                console.error("โหลดข้อมูลคีย์ล้มเหลว: ", error);
+            });            
+            
+            db.collection("features").onSnapshot(snapshot => {                
+                const statElem = document.getElementById('stat-total-features');
+                if (statElem) statElem.innerText = snapshot.size;
+                
+                const gridContainer = document.getElementById('featuresGridContainer');                
+                gridContainer.innerHTML = '';                
+                
+                if(snapshot.empty) {                    
+                    gridContainer.innerHTML = '<div style="grid-column: 1/-1; text-align:center; color:var(--text-gray); padding: 40px 0;"><i class="fa-solid fa-box-open" style="font-size:2rem; margin-bottom:10px; display:block; color:var(--primary-red)"></i>ไม่มีข้อมูลฟังก์ชันตัวช่วยบันทึกอยู่บนคลาวด์</div>';                    
+                    return;                
+                }                
+                
+                snapshot.forEach(doc => {                    
+                    const feat = doc.data();                    
+                    gridContainer.innerHTML += `                        
+                        <div class="feature-item-card">
+                            <div class="feature-info-zone">
+                                <div class="feature-avatar"><i class="fa-solid fa-bolt"></i></div>
+                                <div class="feature-title-text">${feat.name}</div>
                             </div>
-
-                            <hr style="border:0; border-top:1px solid rgba(255,255,255,0.05); margin:12px 0;">
-                            
-                            <div style="display:flex; gap:8px;">
-                                <button class="btn btn-sm btn-grey" onclick="quickExtendKeyExpiryTime('${targetObject.keyId}', 7)" style="flex:1; font-size:0.8rem;"><i class="fa-solid fa-plus"></i> ทางลัดด่วน +7 วัน</button>
-                                <button class="btn btn-sm btn-red" onclick="quickRestrictKeySovereignty('${targetObject.keyId}')" style="flex:1; background:#ff4444; font-size:0.8rem;"><i class="fa-solid fa-ban"></i> ระงับ/แบนคีย์นี้</button>
+                            <div style="text-align: right;">
+                                <button class="btn btn-sm btn-grey" style="width:100%;" onclick="deleteCloudFeature('${doc.id}', '${feat.name}')">
+                                    <i class="fa-solid fa-trash-can"></i> สั่งลบระบบช่วยเหลือนี้
+                                </button>
                             </div>
                         </div>
+                    `;                
+                });            
+            }, error => {
+                console.error("โหลดข้อมูล Feature บั๊กล้มเหลว: ", error);
+            });            
+            
+            db.collection("settings").doc("general").get().then(doc => {                
+                if(doc.exists) {                    
+                    const sData = doc.data();
+                    if(sData.facebookLink) document.getElementById('settingsFacebookInput').value = sData.facebookLink;                
+                    if(sData.announcement) document.getElementById('settingsAnnouncementInput').value = sData.announcement;                
+                    if(sData.maintenance !== undefined) document.getElementById('settingsMaintenanceMode').value = sData.maintenance.toString();                
+                    if(sData.maintenanceReason) document.getElementById('settingsMaintenanceReason').value = sData.maintenanceReason;                
+                }            
+            });        
+        }        
+        
+        function setKeyStatusFilter(statusType) {            
+            currentActiveStatusFilter = statusType;            
+            document.querySelectorAll('.filter-tab-btn').forEach(btn => btn.classList.remove('active'));            
+            document.getElementById('filter-' + statusType).classList.add('active');            
+            filterAndRenderKeysTable();        
+        }        
+        
+        function copyKeyToClipboard(textToCopy) {            
+            navigator.clipboard.writeText(textToCopy).then(() => {                
+                const Toast = Swal.mixin({                    
+                    toast: true, position: 'top-end', showConfirmButton: false,                    
+                    timer: 1500, timerProgressBar: true,                    
+                    background: '#120205', color: '#ff3366'                
+                });                
+                Toast.fire({ icon: 'success', title: 'คัดลอกรหัสคีย์ไปยังคลิปบอร์ดแล้ว!' });            
+            });        
+        }        
+        
+        // --- 5. เรนเดอร์ข้อมูลคีย์ชุดใหม่ (HIGH READABILITY DUAL-RENDERER) ทำให้อ่านง่ายขึ้น 3 เท่า ---        
+        function filterAndRenderKeysTable() {            
+            const tableBody = document.getElementById('keysTableBody');            
+            const mobileCardList = document.getElementById('keysMobileCardList');
+            const searchQueryValue = document.getElementById('adminKeySearchInput').value.trim().toLowerCase();            
+            
+            tableBody.innerHTML = '';            
+            mobileCardList.innerHTML = '';
+            
+            const nowTime = new Date().getTime();
+            
+            const filteredArray = cachedKeysArray.filter(item => {                
+                const isKeyExpired = item.status === 'used' && item.expiresAt > 0 && nowTime > item.expiresAt;
+                
+                if (currentActiveStatusFilter === 'unused' && item.status !== 'unused') return false;
+                if (currentActiveStatusFilter === 'active' && (item.status !== 'used' || isKeyExpired)) return false;
+                if (currentActiveStatusFilter === 'expired' && !isKeyExpired) return false;
+                
+                return item.keyId.toLowerCase().includes(searchQueryValue) || item.deviceId.toLowerCase().includes(searchQueryValue);            
+            });            
+            
+            if(filteredArray.length === 0) {                
+                tableBody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--text-gray); padding: 40px 0;">🔍 ค้นหาไม่พบข้อมูลคีย์ตรงตามเงื่อนไขของคุณ</td></tr>';            
+                mobileCardList.innerHTML = '<div style="text-align:center; color:var(--text-gray); padding: 30px 0;">🔍 ไม่พบข้อมูลคีย์ในสถานะนี้</div>';
+                return;            
+            }            
+            
+            filteredArray.forEach(item => {                
+                const isKeyExpired = item.status === 'used' && item.expiresAt > 0 && nowTime > item.expiresAt;
+                
+                let badgeClass = 'badge-unused'; let badgeText = 'พร้อมใช้งาน (ยังไม่เปิด)';
+                if (isKeyExpired) { badgeClass = 'badge-expired'; badgeText = 'หมดอายุการใช้งาน'; } 
+                else if (item.status === 'used') { badgeClass = 'badge-used'; badgeText = 'กำลังทำงานออนไลน์'; }
+                                
+                let displayExpiryStr = '';                
+                if(item.status === 'used') {                    
+                    if(isKeyExpired) {                        
+                        displayExpiryStr = '<span style="color:#ff3355; font-weight:700;"><i class="fa-solid fa-triangle-exclamation"></i> สิ้นสุดเวลา</span>';                    
+                    } else {                        
+                        const diffTime = item.expiresAt - nowTime;
+                        const daysLeft = Math.ceil(diffTime / (1000 * 60 * 60 * 24));                        
+                        displayExpiryStr = `<span style="color:var(--success-green); font-weight:700;"><i class="fa-solid fa-hourglass-half"></i> เหลืออีก ${daysLeft} วัน</span>`;                    
+                    }                
+                } else {                    
+                    displayExpiryStr = `<span style="color:#ffffff;">⏳ คีย์ ${item.days} วัน</span>`;                
+                }                
+                
+                const deviceDisplay = item.deviceId ? `<span style="color:#ffffff; font-family:monospace; background:rgba(0,0,0,0.3); padding:4px 8px; border-radius:6px; font-size:0.85rem; border:1px solid rgba(255,255,255,0.05);">${item.deviceId}</span>` : '<span style="color:rgba(255,255,255,0.25); font-style:italic;">ยังไม่ได้ผูกเครื่อง</span>';                
+                
+                // 💻 เรนเดอร์เข้าสู่แถวตาราง PC
+                const rowDataStructure = `                    
+                    <tr>                        
+                        <td>                            
+                            <div class="key-display-flex">                                
+                                <span class="key-text-highlight">${item.keyId}</span>                                
+                                <button class="btn-copy" onclick="copyKeyToClipboard('${item.keyId}')"><i class="fa-solid fa-copy"></i> ก๊อปปี้</button>                            
+                            </div>                        
+                        </td>                        
+                        <td style="font-size:0.95rem;">${displayExpiryStr}</td>                        
+                        <td><span class="badge ${badgeClass}">${badgeText}</span></td>                        
+                        <td>${deviceDisplay}</td>                        
+                        <td>                            
+                            <div class="action-container">                                
+                                <button class="btn btn-sm btn-blue" onclick="inspectDetailedKeyInfo('${item.keyId}')"><i class="fa-solid fa-eye"></i> ดูข้อมูล</button>                                
+                                <button class="btn btn-sm btn-orange" onclick="resetKeyDeviceBinding('${item.keyId}')"><i class="fa-solid fa-rotate"></i> ปลดเครื่อง</button>                                
+                                <button class="btn btn-sm btn-grey" onclick="deleteKeyFromCloud('${item.keyId}')"><i class="fa-solid fa-trash"></i></button>                            
+                            </div>                        
+                        </td>                    
+                    </tr>                
+                `;                
+                tableBody.innerHTML += rowDataStructure;            
+                
+                // 📱 เรนเดอร์ลงในกล่องการ์ดสวยงามอ่านง่ายฉบับพกพาบนโทรศัพท์มือถือ
+                const cardDataStructure = `
+                    <div class="mobile-data-card">
+                        <div class="mobile-card-row">
+                            <span class="mobile-card-label"><i class="fa-solid fa-key" style="color:var(--neon-red);"></i> รหัสคีย์</span>
+                            <div class="key-display-flex">
+                                <strong style="font-family:monospace; color:#fff; font-size:1.05rem;">${item.keyId}</strong>
+                                <button class="btn-copy" onclick="copyKeyToClipboard('${item.keyId}')" style="padding: 4px 8px;"><i class="fa-solid fa-copy"></i></button>
+                            </div>
+                        </div>
+                        <div class="mobile-card-row">
+                            <span class="mobile-card-label"><i class="fa-solid fa-toggle-on"></i> สถานะบอร์ด</span>
+                            <span class="badge ${badgeClass}">${badgeText}</span>
+                        </div>
+                        <div class="mobile-card-row">
+                            <span class="mobile-card-label"><i class="fa-solid fa-clock"></i> เวลาคงเหลือ</span>
+                            <span>${displayExpiryStr}</span>
+                        </div>
+                        <div class="mobile-card-row" style="flex-direction:column; align-items:flex-start; gap:6px;">
+                            <span class="mobile-card-label"><i class="fa-solid fa-mobile-screen-button"></i> เครื่องที่ผูกมัด (Device ID)</span>
+                            <span style="font-size:0.8rem; font-family:monospace; background:rgba(0,0,0,0.4); padding:6px 10px; border-radius:8px; word-break:break-all; width:100%; border:1px solid rgba(255,255,255,0.05); color:#fff; display:block;">${item.deviceId ? item.deviceId : 'ไม่มีข้อมูลเครื่องผูก'}</span>
+                        </div>
+                        <div class="action-container" style="margin-top:5px;">
+                            <button class="btn btn-sm btn-blue" onclick="inspectDetailedKeyInfo('${item.keyId}')"><i class="fa-solid fa-eye"></i> รายงานละเอียด</button>
+                            <button class="btn btn-sm btn-orange" onclick="resetKeyDeviceBinding('${item.keyId}')"><i class="fa-solid fa-rotate"></i> ปลดเครื่อง</button>
+                            <button class="btn btn-sm btn-grey" style="flex:unset; width:45px;" onclick="deleteKeyFromCloud('${item.keyId}')"><i class="fa-solid fa-trash"></i></button>
+                        </div>
                     </div>
-                `
-            });
-        }
-
-        // --- 8. ฟังก์ชันพัฒนาใหม่: เขียนทับข้อมูล/เพิ่มวันหมดอายุตามจำนวนวันแอดมินป้อนสั่งการ ---
-        function executeCustomKeyExpiryChange(keyId) {
-            const daysInputValue = parseInt(document.getElementById('customModifyDaysInput').value);
-            if(!daysInputValue || daysInputValue <= 0) {
-                Swal.fire({ icon: 'warning', title: 'ระบุข้อมูลไม่ถูกต้อง', text: 'กรุณากรอกจำนวนวันตั้งแต่ 1 วันขึ้นไปครับ' });
-                return;
-            }
-
-            const target = cachedKeysArray.find(k => k.keyId === keyId);
-            if(!target) return;
-
-            Swal.fire({ title: 'กำลังบันทึกข้อมูลคลาวด์...', didOpen:() => { Swal.showLoading(); } });
-
-            const millisecondsToAdd = daysInputValue * 24 * 60 * 60 * 1000;
-            const currentTime = new Date().getTime();
-
-            if(target.status === 'used') {
-                // หากมีการเติมแล้ว ให้ปรับตั้งต้นวันหมดอายุใหม่เริ่มนับแต่นาทีนี้ไปตามคำสั่ง
-                const newExpiryTimestamp = currentTime + millisecondsToAdd;
-                db.collection("keys").doc(keyId).update({
-                    days: daysInputValue,
-                    expiresAt: newExpiryTimestamp
-                }).then(() => {
-                    Swal.fire('สำเร็จ!', `ปรับวันหมดอายุคีย์ [${keyId}] เป็น ${daysInputValue} วันนับจากเวลานี้เรียบร้อย!`, 'success');
-                });
-            } else {
-                // หากคีย์ยังไม่เปิดใช้ ให้แก้เลขจำนวนวันเตรียมพร้อมเติมปกติ
-                db.collection("keys").doc(keyId).update({
-                    days: daysInputValue
-                }).then(() => {
-                    Swal.fire('อัปเดตแล้ว!', `ปรับเปลี่ยนโควตาวันตั้งต้นของคีย์รอใช้งานเป็น ${daysInputValue} วันเรียบร้อย!`, 'success');
-                });
-            }
-        }
-
-        // --- 9. ทางลัดด่วนสั่งบวกสะสมอายุคีย์ +7 วันหลักเดิม ---
-        function quickExtendKeyExpiryTime(keyId, daysToAdd) {
-            const target = cachedKeysArray.find(k => k.keyId === keyId);
-            if(!target) return;
-
-            const msToAdd = daysToAdd * 24 * 60 * 60 * 1000;
-            const now = new Date().getTime();
-            let updatedExpiry = (target.status === 'used' && target.expiresAt > now) ? target.expiresAt + msToAdd : now + msToAdd;
-
-            Swal.fire({ title: 'กำลังประมวลผลเพิ่มเวลา...', didOpen:() => { Swal.showLoading(); } });
-
-            db.collection("keys").doc(keyId).update({
-                status: 'used',
-                expiresAt: updatedExpiry
-            }).then(() => {
-                Swal.fire('ต่ออายุสำเร็จ!', `คีย์ [${keyId}] ได้รับการต่อเวลา +7 วัน เรียบร้อยแล้ว`, 'success');
-            });
-        }
-
-        // --- 10. ส่วนโครงร่างฟังก์ชันฐานข้อมูลเพื่อรักษาเสถียรภาพระบบเดิมตามที่ปรากฏบนแผงควบคุม ---
-        function generatePremiumKeys() {
-            const days = parseInt(document.getElementById('genKeyDays').value);
-            const amount = parseInt(document.getElementById('genKeyAmount').value);
-            if(!days || !amount) return;
+                `;
+                mobileCardList.innerHTML += cardDataStructure;
+            });        
+        }        
+        
+        // --- 6. 👁️ หน้ารายงานข้อมูลคีย์เจาะลึกรายบุคคล (ออกแบบช่องตารางแบบบล็อกให้อ่านง่ายเป็นเลิศ) ---        
+        function inspectDetailedKeyInfo(keyId) {            
+            const targetObject = cachedKeysArray.find(k => k.keyId === keyId);            
+            if(!targetObject) return;            
             
-            Swal.fire({ title: 'กำลังปั๊มรหัสคีย์ใหม่...', didOpen: () => { Swal.showLoading(); }});
+            let dateStringFormatted = "ยังไม่ได้เปิดใช้งาน (วันของรหัสจะเริ่มนับถอยหลังเมื่อผู้ใช้นำไปล็อกอินครั้งแรก)";            
+            if(targetObject.expiresAt > 0) {                
+                dateStringFormatted = new Date(targetObject.expiresAt).toLocaleString('th-TH') + " น.";            
+            }            
             
-            let batch = db.batch();
-            for(let i=0; i<amount; i++) {
-                const randomKey = "RISZY-" + Math.random().toString(36).substring(2, 7).toUpperCase() + "-" + Math.random().toString(36).substring(2, 7).toUpperCase();
-                const ref = db.collection("keys").doc(randomKey);
-                batch.set(ref, { days: days, status: "unused", deviceId: "", expiresAt: 0 });
-            }
-            batch.commit().then(() => {
-                Swal.fire('สำเร็จ!', `ปั๊มสร้างรหัสคีย์ VIP ชุดใหม่จำนวน ${amount} ชุดเสร็จสิ้น!`, 'success');
-            });
-        }
-
-        function resetKeyDeviceBinding(keyId) {
-            Swal.fire({
-                title: 'ยืนยันปลดบอร์ดเครื่อง?',
-                text: "ต้องการล้าง Device ID คีย์นี้เพื่อให้ลูกค้าย้ายเครื่องใช่หรือไม่",
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonColor: '#ff003c',
-                cancelButtonColor: '#222',
-                confirmButtonText: 'ใช่, สั่งรีเซ็ตเลย'
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    db.collection("keys").doc(keyId).update({ deviceId: "" }).then(() => {
-                        Swal.fire('ปลดล็อคแล้ว!', 'ปลดพันธนาการย้ายเครื่องให้ลูกค้าสำเร็จ', 'success');
-                    });
-                }
-            });
-        }
-
-        function deleteKeyFromCloud(keyId) {
-            Swal.fire({
-                title: 'ยืนยันการลบคีย์?',
-                text: "หากลบแล้วรหัสคีย์นี้จะหายไปจากฐานข้อมูลระบบทันที",
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonColor: '#ff003c',
-                cancelButtonColor: '#222',
-                confirmButtonText: 'ลบทิ้งถาวร'
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    db.collection("keys").doc(keyId).delete().then(() => {
-                        Swal.fire('ลบออกแล้ว!', 'ทำลายข้อมูลรหัสคีย์ออกจากเซิร์ฟเวอร์คลาวด์เรียบร้อย', 'success');
-                    });
-                }
-            });
-        }
-
-        function addNewCloudFeature() {
-            const name = document.getElementById('newFeatureName').value.trim();
-            if(!name) return;
-            db.collection("features").add({ name: name }).then(() => {
-                document.getElementById('newFeatureName').value = '';
-                Swal.fire('เปิดใช้งาน!', `เพิ่มฟังก์ชันช่วยเล่น [${name}] เข้าระบบแอปมือถือแล้ว`, 'success');
-            });
-        }
-
-        function deleteCloudFeature(id, name) {
-            db.collection("features").doc(id).delete().then(() => {
-                Swal.fire('ถอดถอนแล้ว!', `ปิดและระงับการสตรีมฟังก์ชัน [${name}] เรียบร้อย`, 'success');
-            });
-        }
-
-        function saveGeneralAdminSettings() {
-            const fbLink = document.getElementById('settingsFacebookInput').value.trim();
-            db.collection("settings").doc("general").set({ facebookLink: fbLink }).then(() => {
-                Swal.fire('บันทึกสำเร็จ!', 'อัปเดตสะพานช่องทางลิงก์ติดต่อแอดมินหลักเรียบร้อย', 'success');
-            });
-        }
-
-        function quickRestrictKeySovereignty(keyId) {
-            Swal.fire({
-                title: 'ต้องการสั่งแบนคีย์นี้?',
-                text: "คีย์จะถูกปรับให้หมดอายุลงทันทีในระบบคลาวด์",
-                icon: 'error',
-                showCancelButton: true,
-                confirmButtonColor: '#ff4444',
-                confirmButtonText: 'ใช่, สั่งแบนทันที'
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    db.collection("keys").doc(keyId).update({ expiresAt: 1 }).then(() => {
-                        Swal.fire('ระงับสิทธิ์แล้ว!', 'คีย์ดังกล่าวถูกตัดสิทธิ์ถาวรเรียบร้อย', 'success');
-                    });
-                }
-            });
-        }
+            Swal.fire({                
+                title: '📌 รายงานรายละเอียดระบบคีย์ VIP',                
+                background: '#120205', color: '#fff',                
+                confirmButtonColor: '#ff0044', confirmButtonText: 'ปิดหน้ารายงาน',                
+                html: `                    
+                    <div style="text-align:left; font-size:0.95rem; border-top:1px solid rgba(255,0,68,0.2); margin-top:15px; padding-top:15px; display:flex; flex-direction:column; gap:12px;">                        
+                        <div style="background:rgba(0,0,0,0.3); padding:12px; border-radius:10px; border:1px solid rgba(255,255,255,0.05);">
+                            <span style="color:var(--text-gray); font-size:0.8rem; display:block;">รหัสคีย์ผู้ใช้หลัก</span>
+                            <span style="color:var(--neon-red); font-family:monospace; font-size:1.2rem; font-weight:bold; letter-spacing:1px;">${targetObject.keyId}</span>
+                        </div>
+                        <div style="background:rgba(0,0,0,0.3); padding:12px; border-radius:10px; border:1px solid rgba(255,255,255,0.05);">
+                            <span style="color:var(--text-gray); font-size:0.8rem; display:block;">โควตาวันงานที่ตั้งค่าไว้</span>
+                            <span style="font-size:1rem; font-weight:600; color:#fff;">${targetObject.days} วันเต็ม</span>
+                        </div>
+                        <div style="background:rgba(0,0,0,0.3); padding:12px; border-radius:10px; border:1px solid rgba(255,255,255,0.05);">
+                            <span style="color:var(--text-gray); font-size:0.8rem; display:block;">เลขรหัสเครื่องประจำกายเครื่อง (Device ID)</span>
+                            <span style="font-family:monospace; font-size:0.85rem; color:#f0f0f0; word-break:break-all; display:block; margin-top:4px;">${targetObject.deviceId || 'ยังไม่มีการล็อคอุปกรณ์เข้าเซิร์ฟเวอร์'}</span>
+                        </div>
+                        <div style="background:rgba(255,0,68,0.06); padding:12px; border-radius:10px; border:1px solid rgba(255,0,68,0.2);">
+                            <span style="color:#ff94a4; font-size:0.8rem; display:block;">เวลาการหมดอายุคีย์ปลายทาง</span>
+                            <span style="color:#ff3366; font-weight:600; font-size:1rem;">${dateStringFormatted}</span>
+                        </div>
+                    </div>                
+                `            
+            });        
+        }        
+        
+        // --- 7. คำสั่งปั๊มรหัสคีย์ชุดใหม่แบบรวดเร็ว ---        
+        function generatePremiumKeys() {            
+            const days = parseInt(document.getElementById('genKeyDays').value);            
+            const amount = parseInt(document.getElementById('genKeyAmount').value);            
+            
+            if(isNaN(days) || days < 1 || isNaN(amount) || amount < 1) {                
+                return Swal.fire('ข้อมูลไม่สมบูรณ์', 'กรุณากรอกจำนวนวันและจำนวนการผลิตคีย์ให้ถูกต้อง', 'warning');            
+            }            
+            
+            Swal.fire({ title: 'กำลังปั๊มสร้างรหัสคีย์พรีเมียมคลาวด์...', allowOutsideClick: false, didOpen: () => { Swal.showLoading(); } });            
+            
+            let batch = db.batch();            
+            for(let i = 0; i < amount; i++) {                
+                const r1 = Math.floor(1000 + Math.random() * 9000);                
+                const r2 = Math.floor(1000 + Math.random() * 9000);                
+                const generatedKey = `RSX-${r1}-${r2}`;                
+                
+                let docRef = db.collection("keys").doc(generatedKey);                
+                batch.set(docRef, { days: days, status: 'unused', deviceId: '', expiresAt: 0 });            
+            }            
+            
+            batch.commit().then(() => {                
+                Swal.fire({ icon: 'success', title: 'จัดสร้างคีย์เสร็จสมบูรณ์!', text: `ผลิตรหัสชุด ${days} วัน จำนวน ${amount} คีย์ เข้าสู่ระบบสำเร็จแล้ว`, timer: 2000, showConfirmButton: false });            
+            });        
+        }        
+        
+        // --- 8. ปลดล็อกรหัสเครื่อง (Reset Device HWID Binding) ---        
+        function resetKeyDeviceBinding(keyId) {            
+            Swal.fire({                
+                title: 'ยืนยันสั่งล้างประวัติเครื่องผูกมัด?',                
+                text: 'การสั่งงานนี้จะปลด Device ID เดิมออก ทำให้ลูกค้านำรหัสคีย์ชุดเดิมนี้ไปล็อกอินย้ายไปเติมใช้บนเครื่องใหม่ได้ทันที!',                
+                icon: 'question', showCancelButton: true,                
+                confirmButtonColor: '#ff0044', cancelButtonColor: '#120205',                
+                confirmButtonText: 'ปลดล็อกเครื่องทันที', cancelButtonText: 'ยกเลิกเก็บเครื่องไว้',                
+                background: '#120205', color: '#fff'            
+            }).then((result) => {                
+                if(result.isConfirmed) {                    
+                    db.collection("keys").doc(keyId).update({ status: 'unused', deviceId: '', expiresAt: 0 }).then(() => {                        
+                        Swal.fire('ปลดอุปกรณ์เรียบร้อย!', 'คีย์ดังกล่าวพร้อมสำหรับนำไปผูกโยงอุปกรณ์ชุดใหม่แล้ว', 'success');                    
+                    });                
+                }            
+            });        
+        }        
+        
+        // --- 9. ลบคีย์ผู้ใช้งานเดี่ยวออกจากระบบฐานข้อมูล ---        
+        function deleteKeyFromCloud(keyId) {            
+            Swal.fire({                
+                title: 'ยืนยันสั่งลบคีย์ทำลายถาวร?',                
+                text: `คุณต้องการลบทำลายรหัสคีย์ ${keyId} ออกจากคลาวด์ถาวรใช่หรือไม่? ลูกค้าจะหลุดระบบทันที`,                
+                icon: 'warning', showCancelButton: true,                
+                confirmButtonColor: '#ff0044', cancelButtonColor: '#222',                
+                confirmButtonText: 'ลบข้อมูลทำลายคีย์', cancelButtonText: 'ยกเลิก'            
+            }).then(result => {                
+                if(result.isConfirmed) {                    
+                    db.collection("keys").doc(keyId).delete().then(() => {                        
+                        Swal.fire('ลบออกเรียบร้อย!', 'รหัสคีย์ถูกล้างออกจากฐานระบบแล้ว', 'success');                    
+                    });                
+                }            
+            });        
+        }        
+        
+        // --- 10. สั่งลบคีย์หมดอายุทิ้งทั้งหมด (Bulk Delete Mode) ---        
+        function deleteAllExpiredKeys() {            
+            const nowTime = new Date().getTime();            
+            const expiredKeysList = cachedKeysArray.filter(item => item.status === 'used' && item.expiresAt > 0 && nowTime > item.expiresAt);            
+            
+            if(expiredKeysList.length === 0) {                
+                return Swal.fire({ icon: 'info', title: 'ไม่พบประวัติคีย์หมดอายุ', text: 'บนเซิร์ฟเวอร์ไม่มีคีย์หมดอายุหลงเหลือค้างอยู่ให้ลบครับ', confirmButtonColor: '#ff0044', background: '#120205', color: '#fff' });            
+            }            
+            
+            Swal.fire({                
+                title: '⚠️ ล้างทำลายคีย์หมดอายุขนานใหญ่?',                
+                text: `ยืนยันความปรารถนาในการลบทำลายคีย์ที่หมดอายุแล้วทั้งหมดจำนวน ${expiredKeysList.length} ชุด ทิ้งอย่างถาวรใช่หรือไม่?`,                
+                icon: 'warning', showCancelButton: true,                
+                confirmButtonColor: '#ff0044', cancelButtonColor: '#120205',                
+                confirmButtonText: 'ล้างทำลายข้อมูลทันที', cancelButtonText: 'ยกเลิก',                
+                background: '#120205', color: '#fff'            
+            }).then((result) => {                
+                if (result.isConfirmed) {                    
+                    Swal.fire({ title: 'กำลังกวาดล้างข้อมูลตกค้าง...', allowOutsideClick: false, didOpen: () => { Swal.showLoading(); } });                    
+                    
+                    let batch = db.batch();                    
+                    expiredKeysList.forEach(k => {                        
+                        batch.delete(db.collection("keys").doc(k.keyId));                    
+                    });                    
+                    
+                    batch.commit().then(() => {                        
+                        Swal.fire({ icon: 'success', title: 'ปฏิบัติการสำเร็จ!', text: `ระบบทำการเคลียร์และลบข้อมูลคีย์หมดอายุทิ้งเรียบร้อยแล้ว ${expiredKeysList.length} ชุด`, timer: 2000, showConfirmButton: false });                    
+                    });                
+                }            
+            });        
+        }        
+        
+        // --- 11. อัปโหลดฟังก์ชันระบบช่วยเล่นใหม่ขึ้นคลาวด์ ---        
+        function addNewCloudFeature() {            
+            const featName = document.getElementById('newFeatureName').value.trim();            
+            if(!featName) return Swal.fire('ระบุชื่อฟังก์ชัน', 'กรุณาพิมพ์พิมพ์ระบุตัวฟังก์ชันก่อนทำการกดยิงส่งข้อมูล', 'warning');            
+            
+            db.collection("features").add({ name: featName }).then(() => {                
+                document.getElementById('newFeatureName').value = '';                
+                Swal.fire('กระจายฟังก์ชันแล้ว!', 'ส่งฟังก์ชันใหม่ไปยังแอปพลิเคชันมือถือลูกค้าเรียบร้อย', 'success');            
+            });        
+        }        
+        
+        // --- 12. ถอดถอนระบบฟังก์ชันออกจากแอปพลิเคชันมือถือลูกค้า ---        
+        function deleteCloudFeature(docId, name) {            
+            Swal.fire({                
+                title: 'ยืนยันสั่งถอดถอนฟังก์ชัน?',                
+                text: `คุณแน่ใจใช่หรือไม่ในการสั่งลบตัวช่วยเล่น "${name}" ให้หายไปจากหน้าเว็บบอร์ดแอปพลิเคชันลูกค้า?`,                
+                icon: 'warning', showCancelButton: true,                
+                confirmButtonColor: '#ff0044', confirmButtonText: 'ยืนยันถอดถอน', cancelButtonText: 'ยกเลิกสแตนด์บายไว้'            
+            }).then(res => {                
+                if(res.isConfirmed) {                    
+                    db.collection("features").doc(docId).delete().then(() => {                        
+                        Swal.fire('นำออกแล้ว!', 'ระบบทำลายสตรีมมิ่งฟังก์ชันออกจากหน้าลูกค้าสำเร็จ', 'success');                    
+                    });                
+                }            
+            });        
+        }        
+        
+        // --- 13. เซฟการตั้งค่าประกาศแถบป้ายไฟ ---        
+        function saveGeneralAdminSettings() {            
+            const fb = document.getElementById('settingsFacebookInput').value.trim();            
+            const announce = document.getElementById('settingsAnnouncementInput').value.trim();            
+            
+            db.collection("settings").doc("general").set({                
+                facebookLink: fb,                
+                announcement: announce            }, { merge: true }).then(() => {                
+                Swal.fire('เซฟข้อมูลระบบสำเร็จ!', 'ป้ายข้อความประกาศหลักและช่องทางติดต่อแอดมินถูกบันทึกแล้ว', 'success');            
+            });        
+        }        
+        
+        // --- 14. สลับเปิดปิดโหมดปิดปรับปรุงแช่เซิร์ฟเวอร์ป้องกันความปลอดภัย ---        
+        function saveMaintenanceSettings() {            
+            const isMaint = (document.getElementById('settingsMaintenanceMode').value === 'true');            
+            const reason = document.getElementById('settingsMaintenanceReason').value.trim();            
+            
+            db.collection("settings").doc("general").set({                
+                maintenance: isMaint,                
+                maintenanceReason: reason            }, { merge: true }).then(() => {                
+                if(isMaint) {                    
+                    Swal.fire('🔒 ปิดปรับปรุงระบบแบบ Freeze Time', 'ทำการแช่แข็งระงับและปิดกั้นการเข้าใช้งานชั่วคราวแล้ว', 'warning');                
+                } else {                    
+                    Swal.fire('🔓 เปิดให้บริการปกติ', 'หน้าเซิร์ฟเวอร์ฝั่งลูกค้ากลับมาออนไลน์สตรีมมิ่งคีย์ตามปกติเรียบร้อย', 'success');                
+                }            
+            });        
+        }    
     </script>
 </body>
 </html>
